@@ -166,9 +166,11 @@ def _check_cached_options(instance: BaseFileLock, options: LockOptions, extras: 
         if requested != existing
     }
     mismatches.update(instance._singleton_extra_mismatches(extras))  # ruff:ignore[private-member-access]  # subclass settings participate in singleton identity
-    # Equal callables can close over different state.
+    # Equality keeps distinct bound methods of the same object as one callback, while plain functions,
+    # lambdas and partials keep their identity-based comparison. Equal callables can still be distinct
+    # objects, but comparing by value is what a caller means by reusing the same callback twice.
     hook = options["on_acquired"]
-    hook_mismatch = hook is not instance.on_acquired
+    hook_mismatch = hook != instance.on_acquired
     if not mismatches and not hook_mismatch:
         return
     msg = "Singleton lock instances cannot be initialized with differing arguments\nNon-matching arguments: "
